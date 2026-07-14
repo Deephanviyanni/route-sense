@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RouteSense — Logistics Command Centre</title>
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <div class="app">
+        <!-- ─── SIDEBAR ─── -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="logo">
+                    <svg viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="14" stroke="url(#lg)" stroke-width="2.5"/>
+                        <path d="M10 16 L14 20 L22 12" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="lg" x1="0" y1="0" x2="32" y2="32">
+                                <stop offset="0%" stop-color="#5b9aff"/>
+                                <stop offset="100%" stop-color="#7c5cfc"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    RouteSense
+                </span>
+                <span class="badge">LIVE</span>
+                <button class="add-btn" id="toggleAddBtn" title="Add Shipment">+</button>
+                <button class="reset-zoom-btn" id="resetZoomBtn" title="Reset Map View">⟲</button>
+            </div>
+
+            <div class="stats-row" id="statsRow">
+                <div class="stat-card">
+                    <div class="num blue" id="totalShipments">0</div>
+                    <div class="label">Total</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num green" id="inTransitCount">0</div>
+                    <div class="label">In Transit</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num orange" id="pendingCount">0</div>
+                    <div class="label">Pending</div>
+                </div>
+            </div>
+
+            <div class="viewport-container">
+                <!-- Shipment List -->
+                <div class="shipment-list-wrap" id="shipmentListWrap">
+                    <h3>📦 Shipments</h3>
+                    <div id="shipmentList"></div>
+                </div>
+
+                <!-- Add / Edit Form Pane -->
+                <div class="form-pane" id="formPane">
+                    <div class="form-header">
+                        <span class="form-title" id="formTitle">Add New Shipment</span>
+                        <button class="close-btn" id="closeForm">✕</button>
+                    </div>
+                    <form id="shipmentForm">
+                        <div class="form-group">
+                            <label for="formShipmentId">Shipment ID</label>
+                            <input type="text" id="formShipmentId" placeholder="e.g. SHP-999" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="formDriver">Driver Name</label>
+                            <input type="text" id="formDriver" placeholder="e.g. John Doe" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="formRoute">Route</label>
+                            <select id="formRoute" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="formOrigin">Origin</label>
+                            <input type="text" id="formOrigin" placeholder="e.g. Hub" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="formDestination">Destination</label>
+                            <input type="text" id="formDestination" placeholder="e.g. Lakeside" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="formStatus">Status</label>
+                            <select id="formStatus" required>
+                                <option value="pending">Pending</option>
+                                <option value="in-transit">In Transit</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="delayed">Delayed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="formProgress">Progress: <span id="formProgressLabel">0%</span></label>
+                            <input type="range" id="formProgress" min="0" max="100" value="0" />
+                        </div>
+                        <div class="form-group">
+                            <label for="formVehicle">Vehicle</label>
+                            <input type="text" id="formVehicle" placeholder="e.g. TR-999" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="formEta">ETA</label>
+                            <input type="text" id="formEta" placeholder="e.g. 2026-07-20 14:30" required />
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" id="formSubmitBtn">Add Shipment</button>
+                            <button type="button" class="btn-secondary" id="formCancelBtn">Cancel</button>
+                        </div>
+                        <input type="hidden" id="formEditId" value="" />
+                    </form>
+                </div>
+
+                <!-- Details Pane -->
+                <div class="details-pane" id="detailsPane">
+                    <div class="details-header">
+                        <span class="detail-id" id="detailId">SHP-101</span>
+                        <button class="close-btn" id="closeDetails">✕</button>
+                    </div>
+                    <div class="detail-route" id="detailRoute">Northern Corridor</div>
+                    <div class="detail-status">
+                        <span class="dot" id="detailDot" style="background:#5b9aff;"></span>
+                        <span class="status-text" id="detailStatusText">In Transit</span>
+                    </div>
+                    <div class="progress-wrap">
+                        <div class="bar"><div class="fill" id="detailProgressFill" style="width:45%;background:#5b9aff;"></div></div>
+                        <span class="pct" id="detailProgressPct">45%</span>
+                    </div>
+                    <div class="detail-grid">
+                        <div><label>Origin</label><p id="detailOrigin">Hub</p></div>
+                        <div><label>Destination</label><p id="detailDestination">Lakeside</p></div>
+                        <div><label>Driver</label><p id="detailDriver">Jane Doe</p></div>
+                        <div><label>Vehicle</label><p id="detailVehicle">TR-2024</p></div>
+                        <div><label>ETA</label><p id="detailEta">2026-07-15 14:30</p></div>
+                    </div>
+                    <div class="timeline-title">📍 Waypoint Timeline</div>
+                    <div class="timeline" id="detailTimeline"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ─── MAP AREA ─── -->
+        <main class="map-area" id="mapArea">
+            <svg viewBox="0 0 1600 1000" id="mapSvg" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="4" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="8" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                    <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#5b9aff" stop-opacity="0.3"/>
+                        <stop offset="100%" stop-color="#5b9aff" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+
+                <g id="grid">
+                    <line x1="0" y1="100" x2="1600" y2="100" class="map-bg-grid"/>
+                    <line x1="0" y1="200" x2="1600" y2="200" class="map-bg-grid"/>
+                    <line x1="0" y1="300" x2="1600" y2="300" class="map-bg-grid"/>
+                    <line x1="0" y1="400" x2="1600" y2="400" class="map-bg-grid-heavy"/>
+                    <line x1="0" y1="500" x2="1600" y2="500" class="map-bg-grid"/>
+                    <line x1="0" y1="600" x2="1600" y2="600" class="map-bg-grid"/>
+                    <line x1="0" y1="700" x2="1600" y2="700" class="map-bg-grid"/>
+                    <line x1="0" y1="800" x2="1600" y2="800" class="map-bg-grid"/>
+                    <line x1="0" y1="900" x2="1600" y2="900" class="map-bg-grid"/>
+                    <line x1="100" y1="0" x2="100" y2="1000" class="map-bg-grid"/>
+                    <line x1="200" y1="0" x2="200" y2="1000" class="map-bg-grid"/>
+                    <line x1="300" y1="0" x2="300" y2="1000" class="map-bg-grid"/>
+                    <line x1="400" y1="0" x2="400" y2="1000" class="map-bg-grid"/>
+                    <line x1="500" y1="0" x2="500" y2="1000" class="map-bg-grid"/>
+                    <line x1="600" y1="0" x2="600" y2="1000" class="map-bg-grid-heavy"/>
+                    <line x1="700" y1="0" x2="700" y2="1000" class="map-bg-grid"/>
+                    <line x1="800" y1="0" x2="800" y2="1000" class="map-bg-grid"/>
+                    <line x1="900" y1="0" x2="900" y2="1000" class="map-bg-grid"/>
+                    <line x1="1000" y1="0" x2="1000" y2="1000" class="map-bg-grid"/>
+                    <line x1="1100" y1="0" x2="1100" y2="1000" class="map-bg-grid"/>
+                    <line x1="1200" y1="0" x2="1200" y2="1000" class="map-bg-grid-heavy"/>
+                    <line x1="1300" y1="0" x2="1300" y2="1000" class="map-bg-grid"/>
+                    <line x1="1400" y1="0" x2="1400" y2="1000" class="map-bg-grid"/>
+                    <line x1="1500" y1="0" x2="1500" y2="1000" class="map-bg-grid"/>
+                </g>
+
+                <circle cx="800" cy="500" r="150" fill="url(#hubGlow)"/>
+
+                <g id="routesLayer"></g>
+                <g id="waypointsLayer"></g>
+                <g id="vehiclesLayer"></g>
+                <g id="destinationMarkers"></g>
+
+                <g id="hubLayer">
+                    <circle cx="800" cy="500" r="24" class="hub-marker"/>
+                    <circle cx="800" cy="500" r="40" fill="none" stroke="#5b9aff" stroke-width="2" opacity="0.2"/>
+                    <circle cx="800" cy="500" r="60" fill="none" stroke="#5b9aff" stroke-width="1" opacity="0.08"/>
+                    <text x="800" y="536" class="hub-label">CENTRAL HUB</text>
+                </g>
+            </svg>
+
+            <!-- ─── ZOOM CONTROLS ─── -->
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomInBtn" title="Zoom In (Ctrl+Plus / +)">+</button>
+                <button class="zoom-btn" id="zoomOutBtn" title="Zoom Out (Ctrl+Minus / -)">−</button>
+                <button class="zoom-btn zoom-reset" id="zoomResetBtn" title="Reset Zoom (Ctrl+0)">⟲</button>
+            </div>
+
+            <div class="map-overlay-header">
+                <span class="live-dot"></span>
+                <span>LIVE</span>
+                <span class="time" id="clockDisplay">--:--:--</span>
+                <button class="reset-zoom-btn-overlay" id="resetZoomBtnOverlay">⟲ Reset View</button>
+            </div>
+
+            <div class="map-legend">
+                <span class="leg-item"><span class="swatch" style="background:#4cdf8b;"></span> Northern</span>
+                <span class="leg-item"><span class="swatch" style="background:#5b9aff;"></span> Eastern</span>
+                <span class="leg-item"><span class="swatch" style="background:#f5b042;"></span> Southern</span>
+                <span class="leg-item"><span class="swatch" style="background:#a29bfe;"></span> Western</span>
+                <span class="leg-item"><span class="swatch" style="background:#ff6b6b;"></span> Transcontinental</span>
+                <span class="leg-item"><span class="swatch" style="background:#ff9f43;"></span> Coastal</span>
+                <span class="leg-item"><span class="swatch" style="background:#00d2d3;"></span> Mountain</span>
+                <span class="leg-item"><span class="swatch" style="background:#ffc048;"></span> Plains</span>
+                <span class="leg-item"><span class="swatch" style="background:#ff9ff3;"></span> Ring Road</span>
+                <span class="leg-item"><span class="swatch" style="background:#54a0ff;"></span> S. Coastal</span>
+                <span class="leg-item"><span class="swatch dash" style="color:#4cdf8b;"></span> Route</span>
+                <span class="leg-item">● Waypoint</span>
+                <span class="leg-item">🏁 Destination</span>
+                <span class="leg-item">🔵 Current Position</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal">
+            <h3>Delete Shipment</h3>
+            <p>Are you sure you want to delete <strong id="deleteShipmentId">SHP-XXX</strong>?</p>
+            <p class="modal-warning">This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn-danger" id="confirmDelete">Delete</button>
+                <button class="btn-secondary" id="cancelDelete">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
